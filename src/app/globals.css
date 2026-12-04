@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background-image:
+    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.10) 0px, transparent 45%),
+    radial-gradient(at 100% 100%, rgba(52, 211, 153, 0.08) 0px, transparent 50%);
+  background-attachment: fixed;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  70% { transform: scale(1.05); opacity: 0.2; }
+  100% { transform: scale(0.95); opacity: 0.7; }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.4s ease-out both;
+}
+
+.scan-pulse {
+  animation: pulseRing 2s ease-in-out infinite;
+}
+
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+#reader {
+  width: 100% !important;
+  border: none !important;
+}
+#reader video {
+  border-radius: 1rem;
+  object-fit: cover;
+}
+#reader__scan_region {
+  min-height: 260px;
+}
+#reader__dashboard_section_csr button {
+  background: #059669 !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 0.75rem !important;
+  padding: 0.5rem 0.9rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  margin: 0.25rem !important;
+}
+#reader__dashboard_section_csr select {
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #d1d5db;
+  margin: 0.25rem;
+}
+#reader__dashboard_section_swaplink {
+  color: #059669 !important;
+  text-decoration: underline;
+}
