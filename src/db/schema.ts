@@ -23,3 +23,13 @@ export const scans = pgTable("scans", {
   summary: jsonb("summary").$type<Record<string, unknown> | null>(),
   scannedAt: timestamp("scanned_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const customProducts = pgTable("custom_products", {
+  barcode: text("barcode").primaryKey(),
+  name: text("name").notNull(),
+  brand: text("brand"),
+  ingredientsText: text("ingredients_text"),
+  nutriScore: text("nutri_score"),
+  novaGroup: integer("nova_group"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

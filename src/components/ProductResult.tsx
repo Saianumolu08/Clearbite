@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ScoreGauge } from "./ScoreGauge";
 import { useUser } from "./UserProvider";
 import Link from "next/link";
@@ -40,6 +40,14 @@ export function ProductResult({ barcode }: { barcode: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [showProductForm, setShowProductForm] = useState(false);
+  const [productName, setProductName] = useState("");
+  const [brand, setBrand] = useState("");
+  const [ingredientsText, setIngredientsText] = useState("");
+  const [nutriScore, setNutriScore] = useState("");
+  const [novaGroup, setNovaGroup] = useState("");
+  const [productFormError, setProductFormError] = useState<string | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +74,43 @@ export function ProductResult({ barcode }: { barcode: string }) {
     if (barcode) run();
     return () => { cancelled = true; };
   }, [barcode]);
+
+  async function addProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProductFormError(null);
+    setSavingProduct(true);
+
+    try {
+      const response = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          barcode,
+          name: productName,
+          brand,
+          ingredientsText,
+          nutriScore: nutriScore || null,
+          novaGroup: novaGroup || null,
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(typeof data.error === "string" ? data.error : "Failed to save product.");
+      }
+
+      const lookupResponse = await fetch(`/api/products/${encodeURIComponent(barcode)}`, {
+        cache: "no-store",
+      });
+      if (!lookupResponse.ok) throw new Error("Product was saved, but could not be loaded.");
+      const data = await lookupResponse.json();
+      setProduct(data.product as Product);
+      setError(null);
+    } catch (e) {
+      setProductFormError(e instanceof Error ? e.message : "Failed to save product.");
+    } finally {
+      setSavingProduct(false);
+    }
+  }
 
   useEffect(() => {
     async function saveHistory() {
@@ -116,9 +161,95 @@ export function ProductResult({ barcode }: { barcode: string }) {
         </div>
         <h2 className="text-xl font-semibold text-slate-900">Product not found</h2>
         <p className="mt-2 text-sm text-slate-600">
-          We couldn&apos;t find barcode <span className="font-mono font-medium">{barcode}</span> in the Open Food Facts database.
-          You can try another scan or search by name.
+          We couldn&apos;t find barcode <span className="font-mono font-medium">{barcode}</span>.
+          Add its details to the local product list, or try another scan.
         </p>
+        {!showProductForm ? (
+          <button
+            type="button"
+            onClick={() => setShowProductForm(true)}
+            className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            Add this product
+          </button>
+        ) : (
+          <form onSubmit={addProduct} className="mx-auto mt-5 max-w-lg space-y-3 text-left">
+            <label className="block text-sm font-medium text-slate-700">
+              Product name
+              <input
+                required
+                value={productName}
+                onChange={(event) => setProductName(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                maxLength={200}
+              />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Brand (optional)
+              <input
+                value={brand}
+                onChange={(event) => setBrand(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                maxLength={120}
+              />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Ingredients (optional)
+              <textarea
+                value={ingredientsText}
+                onChange={(event) => setIngredientsText(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                rows={3}
+                maxLength={5000}
+              />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-slate-700">
+                Nutri-Score (optional)
+                <select
+                  value={nutriScore}
+                  onChange={(event) => setNutriScore(event.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2"
+                >
+                  <option value="">Not provided</option>
+                  {["a", "b", "c", "d", "e"].map((score) => (
+                    <option key={score} value={score}>{score.toUpperCase()}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                NOVA group (optional)
+                <select
+                  value={novaGroup}
+                  onChange={(event) => setNovaGroup(event.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2"
+                >
+                  <option value="">Not provided</option>
+                  {[1, 2, 3, 4].map((group) => (
+                    <option key={group} value={group}>{group}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {productFormError && <p role="alert" className="text-sm text-red-700">{productFormError}</p>}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={savingProduct}
+                className="rounded-xl bg-emerald-600 px-4 py-2.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {savingProduct ? "Saving..." : "Save product"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowProductForm(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Link href="/scan" className="rounded-xl bg-emerald-600 px-4 py-2.5 font-semibold text-white hover:bg-emerald-700">Scan again</Link>
           <Link href="/" className="rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50">Back to home</Link>
